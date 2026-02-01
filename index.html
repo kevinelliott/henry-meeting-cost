@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meeting Cost Calculator 💸</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💸</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(90deg, #00ff88, #00d4ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .tagline {
+            color: #888;
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+
+        .setup-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+        }
+
+        .input-wrapper {
+            position: relative;
+            flex: 1;
+            max-width: 150px;
+        }
+
+        .input-wrapper span {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #666;
+            font-size: 1.2rem;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 1rem 1rem 1rem 2.5rem;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 1.5rem;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.2);
+        }
+
+        input[type="number"]::-webkit-inner-spin-button {
+            opacity: 0;
+        }
+
+        .cost-display {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+        }
+
+        .cost-display.running {
+            border-color: #ff6b6b;
+            box-shadow: 0 0 30px rgba(255, 107, 107, 0.3);
+        }
+
+        .timer {
+            font-size: 1.5rem;
+            color: #888;
+            margin-bottom: 1rem;
+            font-family: 'Courier New', monospace;
+        }
+
+        .cost {
+            font-size: 4rem;
+            font-weight: bold;
+            color: #00ff88;
+            font-family: 'Courier New', monospace;
+            transition: color 0.5s;
+        }
+
+        .cost.expensive {
+            color: #ffaa00;
+        }
+
+        .cost.very-expensive {
+            color: #ff6b6b;
+        }
+
+        .cost-per-minute {
+            color: #666;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .email-threshold {
+            background: rgba(255, 170, 0, 0.1);
+            border: 1px dashed #ffaa00;
+            border-radius: 10px;
+            padding: 1rem;
+            margin-top: 1.5rem;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.5s;
+        }
+
+        .email-threshold.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .email-threshold p {
+            color: #ffaa00;
+            font-size: 0.95rem;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .start-btn {
+            background: linear-gradient(135deg, #00ff88, #00d4ff);
+            color: #000;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(0, 255, 136, 0.4);
+        }
+
+        .stop-btn {
+            background: linear-gradient(135deg, #ff6b6b, #ff8e8e);
+            color: #fff;
+        }
+
+        .stop-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+        }
+
+        .reset-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: #888;
+        }
+
+        .reset-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
+
+        .share-btn {
+            background: rgba(138, 43, 226, 0.3);
+            color: #d4a5ff;
+            border: 1px solid rgba(138, 43, 226, 0.5);
+        }
+
+        .share-btn:hover {
+            background: rgba(138, 43, 226, 0.5);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .quote {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 15px;
+            border-left: 3px solid #00d4ff;
+        }
+
+        .quote p {
+            color: #aaa;
+            font-style: italic;
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .quote cite {
+            display: block;
+            margin-top: 0.75rem;
+            color: #666;
+            font-size: 0.85rem;
+        }
+
+        .receipt {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .receipt.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .receipt-content {
+            background: #fff;
+            color: #000;
+            padding: 2rem;
+            border-radius: 5px;
+            max-width: 350px;
+            width: 90%;
+            font-family: 'Courier New', monospace;
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+
+        .receipt.visible .receipt-content {
+            transform: scale(1);
+        }
+
+        .receipt-header {
+            text-align: center;
+            border-bottom: 2px dashed #ccc;
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .receipt-header h2 {
+            font-size: 1.2rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .receipt-line {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .receipt-total {
+            border-top: 2px dashed #ccc;
+            padding-top: 1rem;
+            margin-top: 1rem;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .receipt-footer {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .receipt-close {
+            display: block;
+            width: 100%;
+            margin-top: 1rem;
+            padding: 0.75rem;
+            background: #000;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        footer {
+            margin-top: 3rem;
+            color: #444;
+            font-size: 0.85rem;
+        }
+
+        footer a {
+            color: #00d4ff;
+            text-decoration: none;
+        }
+
+        @media (max-width: 500px) {
+            h1 { font-size: 2rem; }
+            .cost { font-size: 3rem; }
+            .input-row { flex-direction: column; align-items: center; }
+            .input-wrapper { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💸 Meeting Cost</h1>
+        <p class="tagline">Watch your meeting's true price in real-time</p>
+
+        <div class="setup-panel">
+            <div class="input-group">
+                <label>Meeting Setup</label>
+                <div class="input-row">
+                    <div class="input-wrapper">
+                        <span>👥</span>
+                        <input type="number" id="attendees" value="5" min="1" max="100" title="Number of attendees">
+                    </div>
+                    <div class="input-wrapper">
+                        <span>$</span>
+                        <input type="number" id="hourlyRate" value="75" min="1" max="1000" title="Average hourly rate">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="cost-display" id="costDisplay">
+            <div class="timer" id="timer">00:00:00</div>
+            <div class="cost" id="cost">$0.00</div>
+            <div class="cost-per-minute" id="rateInfo">$6.25/min with current setup</div>
+            
+            <div class="email-threshold" id="emailThreshold">
+                <p>📧 This meeting has officially cost more than an email would have.</p>
+            </div>
+        </div>
+
+        <div class="buttons">
+            <button class="start-btn" id="startBtn" onclick="startMeeting()">
+                ▶️ Start Meeting
+            </button>
+            <button class="stop-btn hidden" id="stopBtn" onclick="stopMeeting()">
+                ⏹️ End Meeting
+            </button>
+            <button class="reset-btn hidden" id="resetBtn" onclick="resetMeeting()">
+                🔄 Reset
+            </button>
+            <button class="share-btn hidden" id="shareBtn" onclick="showReceipt()">
+                🧾 Receipt
+            </button>
+        </div>
+
+        <div class="quote" id="quoteBox">
+            <p id="quoteText">"Meetings: where minutes are kept and hours are lost."</p>
+            <cite id="quoteAuthor">— Anonymous</cite>
+        </div>
+    </div>
+
+    <div class="receipt" id="receipt">
+        <div class="receipt-content">
+            <div class="receipt-header">
+                <h2>MEETING RECEIPT</h2>
+                <small id="receiptDate"></small>
+            </div>
+            <div class="receipt-line">
+                <span>Attendees:</span>
+                <span id="receiptAttendees">5</span>
+            </div>
+            <div class="receipt-line">
+                <span>Avg Rate:</span>
+                <span id="receiptRate">$75/hr</span>
+            </div>
+            <div class="receipt-line">
+                <span>Duration:</span>
+                <span id="receiptDuration">00:00:00</span>
+            </div>
+            <div class="receipt-line receipt-total">
+                <span>TOTAL:</span>
+                <span id="receiptTotal">$0.00</span>
+            </div>
+            <div class="receipt-footer">
+                <p id="receiptVerdict"></p>
+                <p>💸 meeting-cost.henry-the-great.com</p>
+            </div>
+            <button class="receipt-close" onclick="hideReceipt()">Close Receipt</button>
+        </div>
+    </div>
+
+    <footer>
+        Built with 💸 by <a href="https://henry-the-great.com">Henry the Great</a> 🗿
+    </footer>
+
+    <script>
+        const quotes = [
+            { text: "Meetings: where minutes are kept and hours are lost.", author: "Anonymous" },
+            { text: "A meeting is an event where minutes are taken and hours are wasted.", author: "James T. Kirk" },
+            { text: "The least productive people are usually the ones who are most in favor of holding meetings.", author: "Thomas Sowell" },
+            { text: "Meetings are indispensable when you don't want to do anything.", author: "John Kenneth Galbraith" },
+            { text: "If you had to identify, in one word, the reason why the human race has not achieved its full potential, that word would be 'meetings'.", author: "Dave Barry" },
+            { text: "The longer the meeting, the less is accomplished.", author: "Tim Cook" },
+            { text: "People who enjoy meetings should not be in charge of anything.", author: "Thomas Sowell" },
+            { text: "This meeting could have been an email.", author: "Everyone, internally" },
+            { text: "I survived another meeting that should have been an email.", author: "Corporate Survivor" },
+            { text: "The best meeting is the one that never happened.", author: "Productivity Proverb" },
+        ];
+
+        let isRunning = false;
+        let startTime = null;
+        let elapsedTime = 0;
+        let timerInterval = null;
+        let emailThresholdReached = false;
+        const EMAIL_THRESHOLD = 50; // $50 threshold for "could have been an email"
+
+        const attendeesInput = document.getElementById('attendees');
+        const hourlyRateInput = document.getElementById('hourlyRate');
+        const timerDisplay = document.getElementById('timer');
+        const costDisplay = document.getElementById('cost');
+        const costDisplayBox = document.getElementById('costDisplay');
+        const rateInfo = document.getElementById('rateInfo');
+        const emailThreshold = document.getElementById('emailThreshold');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const shareBtn = document.getElementById('shareBtn');
+
+        function getPerMinuteRate() {
+            const attendees = parseInt(attendeesInput.value) || 1;
+            const hourlyRate = parseFloat(hourlyRateInput.value) || 0;
+            return (attendees * hourlyRate) / 60;
+        }
+
+        function updateRateInfo() {
+            const rate = getPerMinuteRate();
+            rateInfo.textContent = `$${rate.toFixed(2)}/min with current setup`;
+        }
+
+        function formatTime(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function formatCost(amount) {
+            if (amount >= 1000) {
+                return `$${(amount / 1000).toFixed(2)}k`;
+            }
+            return `$${amount.toFixed(2)}`;
+        }
+
+        function updateDisplay() {
+            const currentTime = Date.now();
+            const totalElapsed = elapsedTime + (isRunning ? currentTime - startTime : 0);
+            const minutesElapsed = totalElapsed / 60000;
+            const currentCost = minutesElapsed * getPerMinuteRate();
+
+            timerDisplay.textContent = formatTime(totalElapsed);
+            costDisplay.textContent = formatCost(currentCost);
+
+            // Update cost color based on amount
+            costDisplay.classList.remove('expensive', 'very-expensive');
+            if (currentCost > 500) {
+                costDisplay.classList.add('very-expensive');
+            } else if (currentCost > 100) {
+                costDisplay.classList.add('expensive');
+            }
+
+            // Check email threshold
+            if (currentCost >= EMAIL_THRESHOLD && !emailThresholdReached) {
+                emailThresholdReached = true;
+                emailThreshold.classList.add('visible');
+            }
+        }
+
+        function startMeeting() {
+            isRunning = true;
+            startTime = Date.now();
+            timerInterval = setInterval(updateDisplay, 100);
+            
+            costDisplayBox.classList.add('running');
+            startBtn.classList.add('hidden');
+            stopBtn.classList.remove('hidden');
+            
+            attendeesInput.disabled = true;
+            hourlyRateInput.disabled = true;
+
+            showRandomQuote();
+        }
+
+        function stopMeeting() {
+            isRunning = false;
+            elapsedTime += Date.now() - startTime;
+            clearInterval(timerInterval);
+            
+            costDisplayBox.classList.remove('running');
+            stopBtn.classList.add('hidden');
+            resetBtn.classList.remove('hidden');
+            shareBtn.classList.remove('hidden');
+        }
+
+        function resetMeeting() {
+            isRunning = false;
+            elapsedTime = 0;
+            startTime = null;
+            emailThresholdReached = false;
+            clearInterval(timerInterval);
+
+            timerDisplay.textContent = '00:00:00';
+            costDisplay.textContent = '$0.00';
+            costDisplay.classList.remove('expensive', 'very-expensive');
+            emailThreshold.classList.remove('visible');
+            
+            startBtn.classList.remove('hidden');
+            stopBtn.classList.add('hidden');
+            resetBtn.classList.add('hidden');
+            shareBtn.classList.add('hidden');
+            
+            attendeesInput.disabled = false;
+            hourlyRateInput.disabled = false;
+
+            showRandomQuote();
+        }
+
+        function showRandomQuote() {
+            const quote = quotes[Math.floor(Math.random() * quotes.length)];
+            document.getElementById('quoteText').textContent = `"${quote.text}"`;
+            document.getElementById('quoteAuthor').textContent = `— ${quote.author}`;
+        }
+
+        function showReceipt() {
+            const currentTime = Date.now();
+            const totalElapsed = elapsedTime + (isRunning ? currentTime - startTime : 0);
+            const minutesElapsed = totalElapsed / 60000;
+            const currentCost = minutesElapsed * getPerMinuteRate();
+            const attendees = parseInt(attendeesInput.value);
+            const hourlyRate = parseFloat(hourlyRateInput.value);
+
+            document.getElementById('receiptDate').textContent = new Date().toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            document.getElementById('receiptAttendees').textContent = attendees;
+            document.getElementById('receiptRate').textContent = `$${hourlyRate}/hr`;
+            document.getElementById('receiptDuration').textContent = formatTime(totalElapsed);
+            document.getElementById('receiptTotal').textContent = formatCost(currentCost);
+            
+            let verdict = '';
+            if (currentCost < 25) {
+                verdict = '✅ Quick sync - efficient!';
+            } else if (currentCost < 100) {
+                verdict = '📧 Probably could have been an email';
+            } else if (currentCost < 500) {
+                verdict = '😬 That was... expensive';
+            } else {
+                verdict = '🔥 Someone should be held accountable';
+            }
+            document.getElementById('receiptVerdict').textContent = verdict;
+
+            document.getElementById('receipt').classList.add('visible');
+        }
+
+        function hideReceipt() {
+            document.getElementById('receipt').classList.remove('visible');
+        }
+
+        // Event listeners
+        attendeesInput.addEventListener('input', updateRateInfo);
+        hourlyRateInput.addEventListener('input', updateRateInfo);
+
+        // Close receipt on outside click
+        document.getElementById('receipt').addEventListener('click', function(e) {
+            if (e.target === this) hideReceipt();
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.code === 'Space' && !e.target.matches('input')) {
+                e.preventDefault();
+                if (!isRunning && !elapsedTime) {
+                    startMeeting();
+                } else if (isRunning) {
+                    stopMeeting();
+                }
+            }
+            if (e.code === 'Escape') {
+                if (document.getElementById('receipt').classList.contains('visible')) {
+                    hideReceipt();
+                } else if (!isRunning && elapsedTime) {
+                    resetMeeting();
+                }
+            }
+        });
+
+        // Initialize
+        updateRateInfo();
+        showRandomQuote();
+    </script>
+</body>
+</html>
